@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Engineering Python Lab — Station 01</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,700;9..144,900&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<!-- Pyodide -->
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js"></script>
+
+<style>
+:root{
+  --bg:        #0b1220;
+  --bg-2:      #0f1829;
+  --surface:   #141e33;
+  --surface-2: #1a2540;
+  --line:      #243352;
+  --line-soft: #1b2740;
+  --text:      #e8e6dd;
+  --muted:     #8a96ad;
+  --faint:     #5c6982;
+  --amber:     #e6a34d;
+  --amber-2:   #f0b770;
+  --sky:       #7cb6d9;
+  --mint:      #7fc097;
+  --rose:      #e58474;
+  --ff-display: 'Fraunces', 'Times New Roman', serif;
+  --ff-body:    'Manrope', system-ui, sans-serif;
+  --ff-mono:    'JetBrains Mono', 'Menlo', monospace;
+}
+
+*{box-sizing:border-box; margin:0; padding:0}
+html,body{background:var(--bg); color:var(--text); font-family:var(--ff-body); -webkit-font-smoothing:antialiased}
+
+body{
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(230,163,77,0.08), transparent 60%),
+    linear-gradient(rgba(255,255,255,0.012) 1px, transparent 1px) 0 0 / 100% 28px,
+    linear-gradient(90deg, rgba(255,255,255,0.012) 1px, transparent 1px) 0 0 / 28px 100%,
+    var(--bg);
+  line-height:1.55;
+}
+
+/* ═══════ Loading overlay ═══════ */
+#loading{
+  position:fixed; inset:0; z-index:1000;
+  background:var(--bg);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:18px; transition:opacity .4s;
+}
+#loading.hidden{opacity:0; pointer-events:none}
+.spinner{
+  width:48px; height:48px; border:2px solid var(--line);
+  border-top-color:var(--amber); border-radius:50%;
+  animation:spin 1s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+#load-msg{font-family:var(--ff-mono); color:var(--muted); font-size:13px; letter-spacing:.05em}
+
+/* ═══════ Hero ═══════ */
+.hero{
+  max-width:1100px; margin:0 auto;
+  padding:72px 36px 48px;
+  border-bottom:1px solid var(--line-soft);
+  position:relative;
+}
+.hero::before{
+  content:""; position:absolute; top:36px; left:36px;
+  width:22px; height:22px;
+  border-top:1.5px solid var(--amber);
+  border-left:1.5px solid var(--amber);
+}
+.hero::after{
+  content:""; position:absolute; bottom:36px; right:36px;
+  width:22px; height:22px;
+  border-bottom:1.5px solid var(--amber);
+  border-right:1.5px solid var(--amber);
+}
+.kicker{
+  font-family:var(--ff-mono); font-size:11px; letter-spacing:.25em;
+  color:var(--amber); text-transform:uppercase; margin-bottom:18px;
+}
+.kicker span{color:var(--faint); margin:0 10px}
+h1{
+  font-family:var(--ff-display); font-weight:900; font-size:clamp(44px, 7vw, 82px);
+  line-height:.95; letter-spacing:-0.02em;
+  margin-bottom:20px;
+}
+h1 em{font-style:italic; font-weight:300; color:var(--amber-2)}
+.hero p.lede{
+  font-family:var(--ff-display); font-weight:300; font-size:20px;
+  color:var(--muted); max-width:620px; font-style:italic;
+}
+.hero .meta{
+  display:flex; gap:28px; flex-wrap:wrap; margin-top:28px;
+  font-family:var(--ff-mono); font-size:11px; color:var(--faint);
+  letter-spacing:.12em; text-transform:uppercase;
+}
+.hero .meta b{color:var(--text); font-weight:500}
+
+/* ═══════ Section Nav ═══════ */
+.nav{
+  max-width:1100px; margin:0 auto;
+  padding:28px 36px;
+  display:grid; grid-template-columns:repeat(4, 1fr); gap:14px;
+  border-bottom:1px solid var(--line-soft);
+}
+.nav a{
+  display:block; padding:14px 16px;
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:4px; text-decoration:none; color:var(--text);
+  transition:all .2s;
+}
+.nav a:hover{border-color:var(--amber); transform:translateY(-1px)}
+.nav-num{
+  font-family:var(--ff-mono); font-size:11px; color:var(--amber);
+  letter-spacing:.15em;
+}
+.nav-title{
+  font-family:var(--ff-display); font-weight:500; font-size:16px;
+  margin-top:6px;
+}
+
+/* ═══════ Section ═══════ */
+section.chapter{
+  max-width:1100px; margin:0 auto;
+  padding:72px 36px;
+  border-bottom:1px solid var(--line-soft);
+  scroll-margin-top:20px;
+}
+.chapter-head{
+  display:flex; align-items:baseline; gap:24px; flex-wrap:wrap;
+  margin-bottom:16px;
+  padding-bottom:18px;
+  border-bottom:1px dashed var(--line);
+}
+.chapter-num{
+  font-family:var(--ff-display); font-style:italic; font-weight:300;
+  font-size:56px; color:var(--amber); line-height:1;
+}
+.chapter-title{
+  font-family:var(--ff-display); font-weight:700; font-size:36px;
+  letter-spacing:-0.01em;
+}
+.chapter-tag{
+  font-family:var(--ff-mono); font-size:10px; letter-spacing:.2em;
+  color:var(--faint); text-transform:uppercase;
+  margin-left:auto; padding:6px 10px;
+  border:1px solid var(--line); border-radius:3px;
+}
+
+/* Learn block */
+.learn{
+  padding:24px 28px;
+  background:rgba(124, 182, 217, 0.04);
+  border-left:2px solid var(--sky);
+  border-radius:2px;
+  margin:24px 0 18px;
+}
+.learn h3{
+  font-family:var(--ff-mono); font-size:11px; font-weight:500;
+  letter-spacing:.2em; color:var(--sky); text-transform:uppercase;
+  margin-bottom:12px;
+}
+.learn p{margin-bottom:10px; color:#d3d1c6}
+.learn p:last-child{margin-bottom:0}
+.learn code{
+  font-family:var(--ff-mono); font-size:0.9em;
+  background:rgba(124,182,217,0.12); color:var(--amber-2);
+  padding:2px 6px; border-radius:3px;
+}
+.learn .formula{
+  display:inline-block; font-family:var(--ff-display); font-style:italic;
+  font-size:18px; color:var(--amber-2); margin:6px 0;
+}
+.learn ul{margin:8px 0 0 20px; color:#d3d1c6}
+.learn li{margin-bottom:6px}
+
+/* Challenge block */
+.challenge-intro{
+  padding:22px 28px;
+  background:rgba(230,163,77,0.05);
+  border-left:2px solid var(--amber);
+  border-radius:2px;
+  margin:28px 0 18px;
+}
+.challenge-intro h3{
+  font-family:var(--ff-mono); font-size:11px; font-weight:500;
+  letter-spacing:.2em; color:var(--amber); text-transform:uppercase;
+  margin-bottom:10px;
+}
+.challenge-intro h4{
+  font-family:var(--ff-display); font-weight:700; font-size:22px;
+  margin-bottom:10px;
+}
+.challenge-intro p{color:#d3d1c6; margin-bottom:8px}
+.challenge-intro p:last-child{margin-bottom:0}
+.challenge-intro .hint{
+  font-size:14px; color:var(--muted); font-style:italic;
+  margin-top:12px; padding-top:12px; border-top:1px dashed var(--line);
+}
+
+/* ═══════ Code Cell ═══════ */
+.cell{
+  background:var(--bg-2);
+  border:1px solid var(--line);
+  border-radius:6px;
+  margin:12px 0 28px;
+  overflow:hidden;
+}
+.cell-head{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 16px;
+  background:var(--surface);
+  border-bottom:1px solid var(--line);
+  font-family:var(--ff-mono); font-size:11px;
+  color:var(--muted); letter-spacing:.12em;
+}
+.cell-label{display:flex; align-items:center; gap:10px}
+.cell-label::before{
+  content:""; width:8px; height:8px; border-radius:50%;
+  background:var(--amber); box-shadow:0 0 8px var(--amber);
+}
+.cell.example .cell-label::before{background:var(--sky); box-shadow:0 0 8px var(--sky)}
+.cell-controls{display:flex; gap:8px}
+.cell-btn{
+  font-family:var(--ff-mono); font-size:11px;
+  background:transparent; color:var(--muted);
+  border:1px solid var(--line); padding:5px 10px; border-radius:3px;
+  cursor:pointer; letter-spacing:.1em; text-transform:uppercase;
+  transition:all .15s;
+}
+.cell-btn:hover{color:var(--text); border-color:var(--text)}
+.cell-btn.run{
+  color:var(--amber); border-color:var(--amber);
+}
+.cell-btn.run:hover{background:var(--amber); color:var(--bg)}
+.cell-btn.run.running{opacity:.5; cursor:wait}
+.cell-btn:disabled{opacity:.5; cursor:not-allowed}
+
+.code-editor{
+  width:100%; background:transparent; color:var(--text);
+  border:0; outline:0; resize:vertical;
+  font-family:var(--ff-mono); font-size:13.5px; line-height:1.65;
+  padding:18px 20px;
+  tab-size:4;
+  min-height:60px;
+  white-space:pre;
+  overflow-x:auto;
+}
+
+.cell-output{
+  border-top:1px solid var(--line);
+  padding:14px 20px;
+  font-family:var(--ff-mono); font-size:13px;
+  max-height:0; overflow:hidden;
+  transition:max-height .3s;
+  background:#080e1a;
+}
+.cell-output.visible{max-height:none; padding:14px 20px}
+.cell-output pre{
+  white-space:pre-wrap; color:#c5d4e8;
+  font-family:var(--ff-mono); font-size:13px;
+}
+.cell-output .err{color:var(--rose)}
+.cell-output img{
+  max-width:100%; margin-top:12px;
+  border:1px solid var(--line); border-radius:4px;
+  display:block;
+}
+.cell-output .placeholder{
+  color:var(--faint); font-style:italic; font-size:12px;
+}
+
+/* ═══════ Footer ═══════ */
+footer{
+  max-width:1100px; margin:0 auto;
+  padding:48px 36px 60px;
+  text-align:center;
+  font-family:var(--ff-mono); font-size:11px;
+  color:var(--faint); letter-spacing:.15em;
+}
+footer b{color:var(--muted); font-weight:500}
+footer a{color:var(--amber); text-decoration:none}
+footer a:hover{text-decoration:underline}
+
+/* ═══════ Mobile ═══════ */
+@media (max-width:720px){
+  .hero{padding:48px 22px 36px}
+  .nav{grid-template-columns:1fr 1fr; padding:20px 22px; gap:10px}
+  section.chapter{padding:48px 22px}
+  .chapter-num{font-size:40px}
+  .chapter-title{font-size:26px}
+  .chapter-tag{margin-left:0}
+}
+</style>
+</head>
+
+<body>
+
+<!-- ═══ LOADING ═══ -->
+<div id="loading">
+  <div class="spinner"></div>
+  <div id="load-msg">Booting Python runtime…</div>
+</div>
+
+<!-- ═══ HERO ═══ -->
+<header class="hero">
+  <div class="kicker">Engineering Elective <span>·</span> Station 01 <span>·</span> Spring 2026</div>
+  <h1>Engineering<br><em>in Python</em></h1>
+  <p class="lede">Four stations. Every problem solved by running code. You read, you run, you modify, you build.</p>
+  <div class="meta">
+    <span><b>Prereq</b> &nbsp;Python basics</span>
+    <span><b>Duration</b> &nbsp;≈ 55 min</span>
+    <span><b>Runtime</b> &nbsp;Pyodide / in-browser</span>
+    <span><b>Libraries</b> &nbsp;numpy · matplotlib</span>
+  </div>
+</header>
+
+<!-- ═══ SECTION NAV ═══ -->
+<nav class="nav">
+  <a href="#s1"><div class="nav-num">§ 01</div><div class="nav-title">Signals &amp; Circuits</div></a>
+  <a href="#s2"><div class="nav-num">§ 02</div><div class="nav-title">Motion in Code</div></a>
+  <a href="#s3"><div class="nav-num">§ 03</div><div class="nav-title">Sensor Readings</div></a>
+  <a href="#s4"><div class="nav-num">§ 04</div><div class="nav-title">Iterate to Solve</div></a>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- SECTION 1 — ELECTRICAL / VARIABLES                         -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<section class="chapter" id="s1">
+  <div class="chapter-head">
+    <div class="chapter-num">§1</div>
+    <div class="chapter-title">Signals &amp; Circuits</div>
+    <div class="chapter-tag">Variables · Arithmetic</div>
+  </div>
+
+  <div class="learn">
+    <h3>Learn</h3>
+    <p>A <b>variable</b> is a named box that holds a value. Python lets you do math with those boxes just like a calculator — but smarter, because each step stays labeled.</p>
+    <p>The core operators you need today: <code>+</code> &nbsp; <code>-</code> &nbsp; <code>*</code> &nbsp; <code>/</code> &nbsp; <code>**</code> (power). Use <code>print(f"…{value}…")</code> to show labeled results.</p>
+    <p><b>Ohm's Law</b> connects voltage, current, and resistance:</p>
+    <p class="formula">V = I · R&nbsp;&nbsp;⟹&nbsp;&nbsp;I = V ÷ R&nbsp;&nbsp;⟹&nbsp;&nbsp;R = V ÷ I</p>
+    <p>Power dissipated by a resistor: <span class="formula">P = V · I = I² · R</span></p>
+  </div>
+
+  <div class="cell example">
+    <div class="cell-head">
+      <span class="cell-label">Example · Ohm's Law calculator</span>
+      <div class="cell-controls">
+        <button class="cell-btn reset" onclick="resetCell(this)">Reset</button>
+        <button class="cell-btn run" onclick="runCell(this)">▶ Run</button>
+      </div>
+    </div>
+<textarea class="code-editor" spellcheck="false"># A 9V battery driving a 330Ω resistor. What current flows?
+# What power does the resistor dissipate?
+
+voltage    = 9.0       # volts
+resistance = 330       # ohms
+
+current = voltage / resistance
+power   = voltage * current
+
+print(f"Current:  {current*1000:.2f} mA")
+print(f"Power:    {power*1000:.2f} mW")
+print(f"Check:    I²R = {(current**2) * resistance * 1000:.2f} mW")</textarea>
+    <div class="cell-output"><pre class="placeholder">Press ▶ Run to execute.</pre></div>
+  </div>
+
+  <div class="challenge-intro">
+    <h3>Challenge</h3>
+    <h4>Design a voltage divider</h4>
+    <p>You have a 12 V supply but a sensor that needs exactly <b>3.3 V</b>. A voltage divider with two resistors can scale the voltage down.</p>
+    <p class="formula">V<sub>out</sub> = V<sub>in</sub> · R<sub>2</sub> / (R<sub>1</sub> + R<sub>2</sub>)</p>
+    <p>Given R<sub>1</sub> = 10 kΩ, find the R<sub>2</sub> that produces V<sub>out</sub> = 3.3 V. Then report the current drawn and the power dissipated.</p>
+    <p class="hint">Hint: rearrange the formula to solve for R<sub>2</sub>. The whole divider behaves like one resistor of value R<sub>1</sub> + R<sub>2</sub> to the supply.</p>
+  </div>
+
+  <div class="cell">
+    <div class="cell-head">
+      <span class="cell-label">Challenge · Voltage divider</span>
+      <div class="cell-controls">
+        <button class="cell-btn reset" onclick="resetCell(this)">Reset</button>
+        <button class="cell-btn run" onclick="runCell(this)">▶ Run</button>
+      </div>
+    </div>
+<textarea class="code-editor" spellcheck="false"># ─── VOLTAGE DIVIDER DESIGNER ─────────────────────────
+V_in  = 12.0     # volts (supply)
+R1    = 10_000   # ohms  (10 kΩ — fixed)
+V_out_target = 3.3   # volts (what sensor needs)
+
+# TODO 1 — solve V_out = V_in * R2 / (R1 + R2)   for R2
+R2 = ...
+
+# TODO 2 — total current through the divider
+I_total = ...
+
+# TODO 3 — total power dissipated in the divider
+P_total = ...
+
+print(f"R2 needed:        {R2:.0f} Ω")
+print(f"Divider current:  {I_total*1000:.3f} mA")
+print(f"Power dissipated: {P_total*1000:.2f} mW")
+</textarea>
+    <div class="cell-output"><pre class="placeholder">Fill in the three TODOs, then Run.</pre></div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- SECTION 2 — KINEMATICS / FUNCTIONS                         -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<section class="chapter" id="s2">
+  <div class="chapter-head">
+    <div class="chapter-num">§2</div>
+    <div class="chapter-title">Motion in Code</div>
+    <div class="chapter-tag">Functions · Kinematics</div>
+  </div>
+
+  <div class="learn">
+    <h3>Learn</h3>
+    <p>A <b>function</b> packages a formula into something reusable. You write it once and call it with different inputs — perfect for physics equations you apply again and again.</p>
+    <p>Basic shape:</p>
+    <p class="formula">def name(inputs):&nbsp;&nbsp;return output</p>
+    <p>Today's physics — a projectile launched at angle θ with initial speed v<sub>0</sub>:</p>
+    <ul>
+      <li>Range on level ground: <code>R = v₀² · sin(2θ) / g</code></li>
+      <li>Free-fall time from rest through height h: <code>t = √(2h / g)</code></li>
+      <li>Height at time t (tossed up from h₀ at speed v₀): <code>h(t) = h₀ + v₀·t − ½·g·t²</code></li>
+    </ul>
+    <p>Import <code>math</code> to use <code>math.sin</code>, <code>math.sqrt</code>, <code>math.radians</code>.</p>
+  </div>
+
+  <div class="cell example">
+    <div class="cell-head">
+      <span class="cell-label">Example · Which launch angle goes farthest?</span>
+      <div class="cell-controls">
+        <button class="cell-btn reset" onclick="resetCell(this)">Reset</button>
+        <button class="cell-btn run" onclick="runCell(this)">▶ Run</button>
+      </div>
+    </div>
+<textarea class="code-editor" spellcheck="false">import math
+
+def projectile_range(v0, angle_deg, g=9.81):
+    """Horizontal range (m) on level ground."""
+    theta = math.radians(angle_deg)
+    return (v0 ** 2) * math.sin(2 * theta) / g
+
+# Launch at 30 m/s, sweep through angles
+for angle in [15, 30, 45, 60, 75]:
+    r = projectile_range(30, angle)
+    print(f"{angle:>3}°  →  range = {r:6.2f} m")
+
+print()
+print(f"Farthest is 45°, as expected. Launch speed matters quadratically —")
+print(f"doubling v0 quadruples range:  {projectile_range(60, 45):.1f} m at 60 m/s.")</textarea>
+    <div class="cell-output"><pre class="placeholder">Press ▶ Run to execute.</pre></div>
+  </div>
+
+  <div class="challenge-intro">
+    <h3>Challenge</h3>
+    <h4>Two functions, one falling ball</h4>
+    <p>Write <b>two</b> functions, then use them to answer a real question.</p>
+    <ol style="margin:8px 0 0 20px; color:#d3d1c6">
+      <li style="margin-bottom:6px"><code>fall_time(h)</code> — returns time (s) for something to fall from height h starting at rest.</li>
+      <li style="margin-bottom:6px"><code>height_at(t, h0, v0)</code> — returns the height of a ball tossed up from h0 with upward speed v0, at time t.</li>
+    </ol>
+    <p style="margin-top:12px"><b>Question:</b> A ball is thrown <b>upward at 20 m/s</b> from a <b>5 m platform</b>. Scan t from 0 to 5 s in 0.05 s steps. Print the first t where the ball is at or below ground level (h ≤ 0).</p>
+    <p class="hint">Hint: loop through times with <code>for i in range(N)</code> and compute <code>t = i * 0.05</code>. Break out when h drops to 0.</p>
+  </div>
+
+  <div class="cell">
+    <div class="cell-head">
+      <span class="cell-label">Challenge · Projectile functions</span>
+      <div class="cell-controls">
+        <button class="cell-btn reset" onclick="resetCell(this)">Reset</button>
+        <button class="cell-btn run" onclick="runCell(this)">▶ Run</button>
+      </div>
+    </div>
+<textarea class="code-editor" spellcheck="false">import math
+
+# TODO 1 — free-fall time from height h (from rest)
+#   h = ½ g t²   ⟹   t = √(2h / g)
+def fall_time(h, g=9.81):
+    ...
+
+# TODO 2 — height at time t, given initial height h0 and upward speed v0
+#   h(t) = h0 + v0·t − ½·g·t²
+def height_at(t, h0, v0, g=9.81):
+    ...
+
+# Quick self-test
+print(f"Drop from 100 m:  {fall_time(100):.3f} s")
+print(f"Height at t=1s (h0=5, v0=20):  {height_at(1, 5, 20):.2f} m")
+print()
+
+# TODO 3 — find when ball tossed up at 20 m/s from 5 m platform hits ground
+h0, v0 = 5, 20
+dt = 0.05     # step size in seconds
+
+for i in range(200):
+    t = i * dt
+    h = ...   # use your function
+    if h <= 0:
+        print(f"Impact at t ≈ {t:.2f} s,  height = {h:.3f} m")
+        break
+</textarea>
+    <div class="cell-output"><pre class="placeholder">Fill in the three TODOs, then Run.</pre></div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- SECTION 3 — DATA ANALYSIS / NUMPY + MATPLOTLIB             -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<section class="chapter" id="s3">
+  <div class="chapter-head">
+    <div class="chapter-num">§3</div>
+    <div class="chapter-title">Sensor Readings</div>
+    <div class="chapter-tag">Lists · NumPy · Plots</div>
+  </div>
+
+  <div class="learn">
+    <h3>Learn</h3>
+    <p>Real engineering work is drowning in data — sensors sample dozens, thousands, millions of values. Python handles this with <b>NumPy arrays</b> (lists on steroids) and <b>matplotlib</b> (for drawing).</p>
+    <ul>
+      <li><code>np.array([…])</code> or <code>np.linspace(start, stop, n)</code> — make arrays</li>
+      <li><code>np.mean(x)</code>, <code>np.std(x)</code>, <code>np.max(x)</code>, <code>np.min(x)</code> — summary stats</li>
+      <li><code>np.argmax(x)</code> — the <i>index</i> of the biggest value (useful for finding WHEN)</li>
+      <li><code>plt.plot(x, y)</code> then <code>plt.show()</code> — draw a line</li>
+      <li><code>plt.scatter(x, y)</code> — dots instead of a line</li>
+    </ul>
+  </div>
+
+  <div class="cell example">
+    <div class="cell-head">
+      <span class="cell-label">Example · 24-hour temperature log</span>
+      <div class="cell-controls">
+        <button class="cell-btn reset" onclick="resetCell(this)">Reset</button>
+        <button class="cell-btn run" onclick="runCell(this)">▶ Run</button>
+      </div>
+    </div>
+<textarea class="code-editor" spellcheck="false">import numpy as np
+import matplotlib.pyplot as plt
+
+# Simulated outdoor temp sensor readings (°C) across a day
+hours = np.arange(24)
+temp  = 18 + 8*np.sin((hours - 6) / 24 * 2 * np.pi)
+temp += np.random.uniform(-0.8, 0.8, 24)   # sensor noise
+
+print(f"Mean temp:   {np.mean(temp):.2f} °C")
+print(f"Max temp:    {np.max(temp):.2f} °C  at hour {np.argmax(temp)}")
+print(f"Min temp:    {np.min(temp):.2f} °C  at hour {np.argmin(temp)}")
+print(f"Std dev:     {np.std(temp):.2f} °C")
+
+plt.figure(figsize=(8, 3.5))
+plt.plot(hours, temp, 'o-', color='#e6a34d', linewidth=1.8, markersize=6)
+plt.axhline(np.mean(temp), color='#7cb6d9', linestyle='--', label='Mean')
+plt.xlabel('Hour of day')
+plt.ylabel('Temperature (°C)')
+plt.title('Temperature sensor — 24 h log')
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()</textarea>
+    <div class="cell-output"><pre class="placeholder">Press ▶ Run to execute.</pre></div>
+  </div>
+
+  <div class="challenge-intro">
+    <h3>Challenge</h3>
+    <h4>Vibration analysis on a rotating machine</h4>
+    <p>An accelerometer sampled vibration on a motor for 2 seconds at 100 Hz. You've been asked to report:</p>
+    <ol style="margin:8px 0 0 20px; color:#d3d1c6">
+      <li style="margin-bottom:6px">Peak amplitude and the time at which it occurs</li>
+      <li style="margin-bottom:6px">The signal's mean and standard deviation (noise floor vs content)</li>
+      <li style="margin-bottom:6px">A plot of the vibration with the peak highlighted</li>
+    </ol>
+    <p class="hint">Hint: the time at a peak is <code>t[np.argmax(vibration)]</code>. Use <code>plt.scatter([t_peak], [peak], color='…', s=100, zorder=5)</code> to drop a dot on top of the line.</p>
+  </div>
+
+  <div class="cell">
+    <div class="cell-head">
+      <span class="cell-label">Challenge · Vibration sensor</span>
+      <div class="cell-controls">
+        <button class="cell-btn reset" onclick="resetCell(this)">Reset</button>
+        <button class="cell-btn run" onclick="runCell(this)">▶ Run</button>
+      </div>
+    </div>
+<textarea class="code-editor" spellcheck="false">import numpy as np
+import matplotlib.pyplot as plt
+
+# Vibration data: 200 samples, 2 seconds at 100 Hz
+t = np.linspace(0, 2, 200)
+vibration = (0.30 * np.sin(2*np.pi*3*t)
+             + 0.10 * np.sin(2*np.pi*12*t)
+             + np.random.normal(0, 0.05, 200))
+
+# TODO 1 — peak amplitude and WHEN it occurs
+peak      = ...
+peak_time = ...
+
+# TODO 2 — statistics
+mean_v = ...
+std_v  = ...
+
+print(f"Peak:  {peak:.3f} mm/s  at t = {peak_time:.3f} s")
+print(f"Mean:  {mean_v:+.3f} mm/s")
+print(f"Std:   {std_v:.3f} mm/s")
+
+# TODO 3 — plot the signal and highlight the peak with a dot
+plt.figure(figsize=(8, 3.5))
+# plt.plot(...)                          # the vibration trace
+# plt.scatter([peak_time], [peak], ...)  # the peak marker
+plt.xlabel('Time (s)')
+plt.ylabel('Vibration (mm/s)')
+plt.title('Motor vibration — 2 s capture')
+plt.grid(alpha=0.3)
+plt.show()
+</textarea>
+    <div class="cell-output"><pre class="placeholder">Fill in the three TODOs, then Run.</pre></div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- SECTION 4 — NUMERICAL METHODS + OPTIMIZATION               -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<section class="chapter" id="s4">
+  <div class="chapter-head">
+    <div class="chapter-num">§4</div>
+    <div class="chapter-title">Iterate to Solve</div>
+    <div class="chapter-tag">Loops · Numerical methods</div>
+  </div>
+
+  <div class="learn">
+    <h3>Learn</h3>
+    <p>Most real engineering problems don't hand you a clean formula. You <b>iterate</b> — try a value, check the result, adjust, repeat — until you converge on the answer.</p>
+    <p><b>Bisection</b> finds where a function equals zero by halving an interval:</p>
+    <ol style="margin:8px 0 10px 20px; color:#d3d1c6">
+      <li>Pick <code>low</code> and <code>high</code> where <code>f(low)</code> and <code>f(high)</code> have opposite signs</li>
+      <li>Compute <code>mid = (low + high) / 2</code></li>
+      <li>If <code>f(mid)</code> has the same sign as <code>f(low)</code>, replace <code>low</code> with <code>mid</code>; else replace <code>high</code></li>
+      <li>Repeat until the interval is narrow enough</li>
+    </ol>
+    <p><b>Design optimization</b> is similar — scan a range of candidate values, keep the first (or best) one that meets your constraints.</p>
+  </div>
+
+  <div class="cell example">
+    <div class="cell-head">
+      <span class="cell-label">Example · Find √50 by bisection</span>
+      <div class="cell-controls">
+        <button class="cell-btn reset" onclick="resetCell(this)">Reset</button>
+        <button class="cell-btn run" onclick="runCell(this)">▶ Run</button>
+      </div>
+    </div>
+<textarea class="code-editor" spellcheck="false"># We want x such that x² = 50.  Define f(x) = x² − 50 and find its root.
+
+def f(x):
+    return x*x - 50
+
+low, high = 0.0, 50.0
+for step in range(1, 21):
+    mid = (low + high) / 2
+    if f(mid) > 0:
+        high = mid
+    else:
+        low = mid
+    print(f"step {step:>2}:  x ≈ {mid:.6f}   f(x) = {f(mid):+.6f}")
+
+print()
+print(f"Bisection result:  √50 ≈ {mid:.6f}")
+print(f"True value:        √50  = {50**0.5:.6f}")</textarea>
+    <div class="cell-output"><pre class="placeholder">Press ▶ Run to execute.</pre></div>
+  </div>
+
+  <div class="challenge-intro">
+    <h3>Challenge</h3>
+    <h4>Minimum beam height under load</h4>
+    <p>You're sizing a rectangular steel beam. Fixed width <b>b = 40 mm</b>, bending moment <b>M = 500 N·m</b>. The maximum bending stress is:</p>
+    <p class="formula">σ<sub>max</sub> = 6 · M / (b · h²)</p>
+    <p>With a safety factor of 2 on steel's 250 MPa yield stress, σ<sub>max</sub> must stay under <b>125 MPa</b>. You want to use as <b>little material</b> as possible — so find the <b>smallest</b> h that still passes.</p>
+    <p class="hint">Hint: scan h from 5 mm to 200 mm in 1 mm steps. Convert mm to meters inside the loop. The first h that satisfies the condition wins — <code>break</code> out of the loop there.</p>
+  </div>
+
+  <div class="cell">
+    <div class="cell-head">
+      <span class="cell-label">Challenge · Beam height optimizer</span>
+      <div class="cell-controls">
+        <button class="cell-btn reset" onclick="resetCell(this)">Reset</button>
+        <button class="cell-btn run" onclick="runCell(this)">▶ Run</button>
+      </div>
+    </div>
+<textarea class="code-editor" spellcheck="false"># ─── BEAM HEIGHT OPTIMIZER ──────────────────────────────
+M            = 500        # N·m      bending moment
+b            = 0.040      # m        width (40 mm, fixed)
+stress_limit = 125e6      # Pa       allowable stress (125 MPa)
+
+# Try heights from 5 mm up to 200 mm, in 1 mm increments.
+# For each candidate, compute the max stress.
+# As soon as stress drops at or below the limit, that's the minimum h.
+
+for h_mm in range(5, 201):
+    h = h_mm / 1000                 # convert mm to meters
+
+    # TODO 1 — compute max stress using σ_max = 6·M / (b · h²)
+    sigma = ...
+
+    # TODO 2 — if stress is within the limit, print the result and break
+    if ...:
+        area_mm2 = b * 1000 * h_mm  # cross-section area in mm²
+        print(f"Minimum height:   {h_mm} mm")
+        print(f"Max stress:       {sigma/1e6:.2f} MPa  (limit {stress_limit/1e6:.0f} MPa)")
+        print(f"Cross-section:    {area_mm2:.0f} mm²")
+        break
+else:
+    print("No height in 5–200 mm satisfies the stress limit.")
+</textarea>
+    <div class="cell-output"><pre class="placeholder">Fill in the two TODOs, then Run.</pre></div>
+  </div>
+</section>
+
+
+<!-- ═══ FOOTER ═══ -->
+<footer>
+  <p><b>Engineering Python Lab — Station 01</b></p>
+  <p style="margin-top:8px">Mr. Omar &nbsp;·&nbsp; Austin Peace Academy &nbsp;·&nbsp; Spring 2026</p>
+  <p style="margin-top:14px; font-size:10px">Python runs entirely in your browser via <a href="https://pyodide.org" target="_blank" rel="noopener">Pyodide</a>. No install, no account.</p>
+</footer>
+
+
+<!-- ═══ SCRIPTS ═══ -->
+<script>
+let pyodide = null;
+const originalCode = new WeakMap();
+
+async function initPyodide() {
+  const msg = document.getElementById('load-msg');
+  try {
+    msg.textContent = 'Downloading Python runtime…';
+    pyodide = await loadPyodide();
+    msg.textContent = 'Loading numpy + matplotlib…';
+    await pyodide.loadPackage(['numpy', 'matplotlib']);
+    msg.textContent = 'Ready.';
+
+    // Preload original code of every cell for Reset
+    document.querySelectorAll('.code-editor').forEach(ta => {
+      originalCode.set(ta, ta.value);
+    });
+
+    setTimeout(() => {
+      document.getElementById('loading').classList.add('hidden');
+    }, 250);
+  } catch (err) {
+    msg.innerHTML = 'Failed to load: ' + err.message + '<br>Check your internet connection and refresh.';
+  }
+}
+initPyodide();
+
+function resetCell(btn) {
+  const cell = btn.closest('.cell');
+  const ta = cell.querySelector('.code-editor');
+  if (originalCode.has(ta)) {
+    ta.value = originalCode.get(ta);
+    const out = cell.querySelector('.cell-output');
+    out.classList.remove('visible');
+    out.innerHTML = '<pre class="placeholder">Press ▶ Run to execute.</pre>';
+  }
+}
+
+async function runCell(btn) {
+  if (!pyodide) return;
+  const cell = btn.closest('.cell');
+  const code = cell.querySelector('.code-editor').value;
+  const out  = cell.querySelector('.cell-output');
+
+  btn.classList.add('running');
+  btn.disabled = true;
+  out.classList.add('visible');
+  out.innerHTML = '<pre class="placeholder">Running…</pre>';
+
+  try {
+    // Fresh stdout/stderr + close any lingering figures
+    pyodide.runPython(`
+import sys, io
+import matplotlib
+matplotlib.use('AGG')
+import matplotlib.pyplot as _plt
+_plt.close('all')
+sys.stdout = io.StringIO()
+sys.stderr = io.StringIO()
+    `);
+
+    // Run user code
+    await pyodide.runPythonAsync(code);
+
+    // Collect output + figures
+    const collected = pyodide.runPython(`
+import sys, io, base64, json
+import matplotlib.pyplot as _plt
+
+out_text = sys.stdout.getvalue()
+err_text = sys.stderr.getvalue()
+
+figs_b64 = []
+for num in _plt.get_fignums():
+    f = _plt.figure(num)
+    f.patch.set_facecolor('#0b1220')
+    for ax in f.axes:
+        ax.set_facecolor('#0f1829')
+        for spine in ax.spines.values():
+            spine.set_color('#8a96ad')
+        ax.tick_params(colors='#8a96ad')
+        ax.xaxis.label.set_color('#e8e6dd')
+        ax.yaxis.label.set_color('#e8e6dd')
+        ax.title.set_color('#e8e6dd')
+        leg = ax.get_legend()
+        if leg is not None:
+            for t in leg.get_texts(): t.set_color('#e8e6dd')
+            leg.get_frame().set_facecolor('#141e33')
+            leg.get_frame().set_edgecolor('#243352')
+    buf = io.BytesIO()
+    f.savefig(buf, format='png', dpi=110, bbox_inches='tight',
+              facecolor=f.get_facecolor())
+    buf.seek(0)
+    figs_b64.append(base64.b64encode(buf.read()).decode())
+_plt.close('all')
+
+json.dumps({'out': out_text, 'err': err_text, 'figs': figs_b64})
+    `);
+
+    const result = JSON.parse(collected);
+
+    let html = '';
+    if (result.out) {
+      html += '<pre>' + escapeHtml(result.out) + '</pre>';
+    }
+    if (result.err) {
+      html += '<pre class="err">' + escapeHtml(result.err) + '</pre>';
+    }
+    for (const b64 of result.figs) {
+      html += '<img src="data:image/png;base64,' + b64 + '" alt="plot">';
+    }
+    if (!html) html = '<pre class="placeholder">(no output)</pre>';
+    out.innerHTML = html;
+
+  } catch (err) {
+    out.innerHTML = '<pre class="err">' + escapeHtml(err.message) + '</pre>';
+  } finally {
+    btn.classList.remove('running');
+    btn.disabled = false;
+  }
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+
+</body>
+</html>
